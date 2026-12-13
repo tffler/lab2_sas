@@ -1,29 +1,40 @@
 import math
+
+# manage input (h_1[n], h_2[n], and x[n]) to output FIR filters as separate lists
+# and amplitude, radial frequency, and phase as separate variables
 def get_input():
-    bk = input()
-    len_bk = ""
+    h1 = input()
+    len_h1 = ""
+    h2 = input()
+    len_h2 = ""
     idx = 0
 
-    while bk[idx].isdigit():
-        len_bk += bk[idx]
+    while h1[idx].isdigit():
+        len_h1 += h1[idx]
         idx += 1
     
-    while bk[idx] != "[":
+    while h1[idx] != "[":
          idx += 1
-    bk = eval(bk[idx:]) # list of bk
+    bk1 = eval(h1[idx:]) # list of bk
+
+    idx = 0 # reset idx
+        
+    while h2[idx].isdigit():
+        len_h2 += h2[idx]
+        idx += 1
+    
+    while h2[idx] != "[":
+         idx += 1
+    bk2 = eval(h2[idx:]) # list of bk
 
     a_x, w_x, phase_x = input().split()
-    return int(a_x), float(w_x), float(phase_x), len_bk, bk
+    return int(a_x), float(w_x), float(phase_x), bk1, bk2
 
-def cartesian_to_polar(x: int, y: int):
-    r = (x**2 + y**2)**0.5
-    theta = math.atan2(y, x)
-    return f'{r:.2f}', f'{theta:.2f}'
-
-def freq_response(a_x, w_x, phase_x, len_bk, bk: list):
+# calculate frequency response signal
+def freq_response(a_x, w_x, phase_x, bk1, bk2):
     # summate all of the filters elements
     bk_tot = []
-    for lst in bk:
+    for lst in [bk1, bk2]:
         for i in range(len(lst)):
             if i == len(bk_tot):
                 bk_tot.append(0)
@@ -33,18 +44,33 @@ def freq_response(a_x, w_x, phase_x, len_bk, bk: list):
     re = 0
     im = 0
     for i in range(len(bk_tot)):
-        re += bk[i]*math.cos(i*w_x)
-        im += -bk[i]*math.sin(i*w_x)
-    
-    mag, theta = cartesian_to_polar(re, im)
-    amp = a_x * mag
-    phase = phase_x + math.radians(theta)
+        re += bk_tot[i]*math.cos(i*w_x)
+        im -= bk_tot[i]*math.sin(i*w_x)
+
+    # convert from cartesian coordinates to polar form
+    mag = (re**2 + im**2)**0.5
+    theta = math.atan2(im, re)
+
+    amp = a_x * float(mag)
+    phase = phase_x + float(theta)
     return amp, phase
-if phase > 0:
-    print(f"y[n] = {amp} cos ({w_x:.2f} + {phase}"  )
-elif phase < 0:
 
-elif amp == 0:
+# format output
+def out(amp, w0, phase):
+    final_output = "y[n] = "
+    sym = "+"
+    final_output += f'{amp:.2f} '
+    if amp == 0.00:
+        return final_output
     
+    if phase < 0:
+        sym = "-"
+    
+    phase = math.fabs(phase)
+    final_output += f"cos({w0:.2f}n {sym} {phase:.2f})"
+    return final_output
 
-
+# execute built functions
+ax, wx, phasex, bk1, bk2 = get_input()
+amp, phase = freq_response(ax, wx, phasex, bk1, bk2)
+print(out(amp, wx, phase))
